@@ -85,6 +85,41 @@ def op_reset_leak(lines: List[str]) -> List[Tuple[int, str]]:
             elif pat_rst.match(line):
                 hits.append((idx, f"// MUTANT: skipped reset clear -> {line}"))
     return hits
+    REAL_SILICON_RULES = [
+    # --- Protocol Violations ---
+    ("PROTO_AXIS_DROP_VALID", "protocol",
+     r"assign\s+m_axis_tvalid\s*=\s*!empty;",
+     "assign m_axis_tvalid = !empty && m_axis_tready;"),
+    ("PROTO_AXI_STROBE_CORRUPT", "protocol",
+     r"wr_hs\s*=\s*s_axis_tvalid\s*&&\s*s_axis_tready;",
+     "wr_hs = s_axis_tvalid;"),
+    # --- CDC & Reset Bugs ---
+    ("CDC_DROP_2FF_STAGE", "cdc",
+     r"rd_gray_sync2\s*<=\s*rd_gray_sync1;",
+     "rd_gray_sync2 <= rd_gray;"),
+    ("CDC_GRAY_MULTI_BIT", "cdc",
+     r"\(wr_bin_next\s*>>\s*1\)\s*\^\s*wr_bin_next",
+     "wr_bin_next"),
+    ("RST_OMIT_MASK_RESET", "reset",
+     r"mask\s*<=\s*\{N\{1'b1\}\};",
+     "// omitted reset for mask"),
+    # --- FSM & Arbiter Bugs ---
+    ("ARB_STARVATION_FIXED_PRIO", "arbiter",
+     r"assign\s+grant\s*=\s*\(\|masked_req\)\s*\?\s*masked_grant\s*:\s*unmasked_grant;",
+     "assign grant = unmasked_grant;"),
+    ("FSM_UNREACHABLE_RECOVERY", "fsm",
+     r"default:\s*state\s*<=\s*ST_IDLE;",
+     "default: state <= state;"),
+]
+
+def op_real_silicon(lines: List[str]) -> List[Tuple[int, str]]:
+    """Class 6: Real-silicon protocol, CDC, reset, arbiter, and FSM bugs."""
+    hits = []
+    for idx, line in enumerate(lines):
+        for _name, _cat, pattern, replacement in REAL_SILICON_RULES:
+            if re.search(pattern, line):
+                hits.append((idx, re.sub(pattern, replacement, line, count=1)))
+    return hits
 
 
 MUTATION_OPERATORS: List[Tuple[str, Callable]] = [
@@ -93,6 +128,7 @@ MUTATION_OPERATORS: List[Tuple[str, Callable]] = [
     ("FSM_STUCK_STATE", op_fsm_stuck_state),
     ("DATA_CORRUPTION", op_data_corruption),
     ("RESET_LEAK", op_reset_leak),
+    ("REAL_SILICON", op_real_silicon),
 ]
 
 CLASS_PRIORITY = {
@@ -101,6 +137,7 @@ CLASS_PRIORITY = {
     "FSM_STUCK_STATE": 3,
     "DATA_CORRUPTION": 4,
     "RESET_LEAK": 5,
+    "REAL_SILICON": 6,
 }
 
 
