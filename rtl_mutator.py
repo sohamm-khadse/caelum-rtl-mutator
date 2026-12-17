@@ -196,7 +196,7 @@ def export_brief_snippet(
     ip_label = Path(best["source_file"]).stem
     bug_label = best["bug_class"].replace("_", " ").title()
     depth = best.get("formal_depth", "N/A")
-   bt = chr(96) * 3
+    bt = chr(96) * 3
     lines = [
         "### 3. Concrete Proof: Real Mutant Caught *(Zero-Hallucination Example)*",
         f"**IP Block:** `{ip_label}` · **Bug Class:** {bug_label} (Line {best['line_no']}) · **Overall Kill Score:** **{kill_pct:.1f}%** ({killed_count}/{total} mutants)",
