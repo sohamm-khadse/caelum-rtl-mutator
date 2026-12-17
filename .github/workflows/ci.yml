@@ -1,0 +1,45 @@
+name: RTL Mutator CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  run-mutator:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Yosys
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends yosys
+
+      - name: Verify Yosys installation
+        run: yosys -V
+
+      - name: Run rtl_mutator.py
+        run: python3 rtl_mutator.py
+
+      - name: Verify manifest.json output
+        run: |
+          test -f manifest.json
+          python3 -c "import json; d = json.load(open('manifest.json')); print(f'CI OK: {len(d)} compile-clean mutants generated.')"
+
+      - name: Upload generated mutants artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl-mutants-and-manifest
+          path: |
+            manifest.json
+            mutants/
+          if-no-files-found: warn
