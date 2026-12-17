@@ -85,7 +85,17 @@ def op_reset_leak(lines: List[str]) -> List[Tuple[int, str]]:
             elif pat_rst.match(line):
                 hits.append((idx, f"// MUTANT: skipped reset clear -> {line}"))
     return hits
-    REAL_SILICON_RULES = [
+
+
+def op_real_silicon(lines: List[str]) -> List[Tuple[int, str]]:
+    """Class 6: Real-silicon protocol, CDC, reset, arbiter, and FSM bugs."""
+    hits = []
+    for idx, line in enumerate(lines):
+        for _name, _cat, pattern, replacement in REAL_SILICON_RULES:
+            if re.search(pattern, line):
+                hits.append((idx, re.sub(pattern, replacement, line, count=1)))
+    return hits
+REAL_SILICON_RULES = [
     # --- Protocol Violations ---
     ("PROTO_AXIS_DROP_VALID", "protocol",
      r"assign\s+m_axis_tvalid\s*=\s*!empty;",
@@ -111,16 +121,6 @@ def op_reset_leak(lines: List[str]) -> List[Tuple[int, str]]:
      r"default:\s*state\s*<=\s*ST_IDLE;",
      "default: state <= state;"),
 ]
-
-def op_real_silicon(lines: List[str]) -> List[Tuple[int, str]]:
-    """Class 6: Real-silicon protocol, CDC, reset, arbiter, and FSM bugs."""
-    hits = []
-    for idx, line in enumerate(lines):
-        for _name, _cat, pattern, replacement in REAL_SILICON_RULES:
-            if re.search(pattern, line):
-                hits.append((idx, re.sub(pattern, replacement, line, count=1)))
-    return hits
-
 
 MUTATION_OPERATORS: List[Tuple[str, Callable]] = [
     ("PROTOCOL_VIOLATION", op_protocol_violation),
