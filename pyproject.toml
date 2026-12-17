@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caelum-rtl-mutator"
+version = "0.1.0"
+description = "Open-source RTL mutation testing benchmark for evaluating AI-generated SystemVerilog Assertions (SVA)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Soham Khadse", email = "sohamm.khadse@gmail.com" }
+]
+keywords = ["eda", "systemverilog", "sva", "rtl", "formal-verification", "mutation-testing", "yosys"]
+
+[project.urls]
+Homepage = "https://github.com/sohamm-khadse/caelum-rtl-mutator"
+Repository = "https://github.com/sohamm-khadse/caelum-rtl-mutator"
