@@ -197,10 +197,42 @@ def export_brief_snippet(
     bug_label = best["bug_class"].replace("_", " ").title()
     depth = best.get("formal_depth", "N/A")
 
-    snippet = f"""### 3. Concrete Proof: Real Mutant Caught *(Zero-Hallucination Example)*
-**IP Block:** `{ip_label}` · **Bug Class:** {bug_label} (Line {best['line_no']}) · **Overall Kill Score:** **{kill_pct:.1f}%** ({killed_count}/{total} mutants)
+   bt = chr(96) * 3
+    lines = [
+        "### 3. Concrete Proof: Real Mutant Caught *(Zero-Hallucination Example)*",
+        f"**IP Block:** `{ip_label}` · **Bug Class:** {bug_label} (Line {best['line_no']}) · **Overall Kill Score:** **{kill_pct:.1f}%** ({killed_count}/{total} mutants)",
+        "",
+        f"{bt}systemverilog",
+        f"// Injected Mutant ({best['mutant_id']} - Buggy RTL Diff)",
+        f"- {best['original_line']}",
+        f"+ {best['mutated_line']}",
+        f"{bt}",
+        "",
+        f"{bt}systemverilog",
+        "// SVA Synthesized Automatically by Caelum Computing (Zero Human Edits)",
+        best["killing_sva_code"].strip(),
+        f"{bt}",
+        "",
+        f"* **Result:** Compiled on first pass · Proven **non-vacuous** on golden RTL · **Killed `{best['mutant_id']}` in {depth} formal depth cycles.**",
+    ]
+    out_md_path.write_text("\n".join(lines) + "\n")
+    print(f"Exported cleanest killed mutant ({best['mutant_id']}) -> {out_md_path}")
+    return out_md_path
 
-```systemverilog
-// Injected Mutant ({best['mutant_id']} — Buggy RTL Diff)
-- {best['original_line']}
-+ {best['mutated_line']}
+
+if __name__ == "__main__":
+    all_records = []
+    rtl_dir = Path("rtl")
+    if rtl_dir.exists():
+        for sv_file in rtl_dir.glob("*.sv"):
+            all_records.extend(generate_mutants(sv_file, Path("mutants")))
+        Path("manifest.json").write_text(
+            json.dumps([asdict(r) for r in all_records], indent=2)
+        )
+        print(f"Generated {len(all_records)} compile-clean mutants -> manifest.json")
+    else:
+        print("Directory 'rtl/' not found. Add .sv files into rtl/ first.")
+
+    results_file = Path("formal_results.json")
+    if results_file.exists():
+        export_brief_snippet(results_file, Path("brief_proof_snippet.md"))
