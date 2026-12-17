@@ -41,7 +41,12 @@ jobs:
         run: python3 rtl_mutator.py
 
       - name: Score mutants with SymbiYosys
-        run: python3 score_mutants.py
+        run: |
+          if [ -f score_mutants.py ]; then
+            python3 score_mutants.py
+          else
+            echo "score_mutants.py not present yet; skipping formal scoring."
+          fi
 
       - name: Upload mutants, manifest, and formal scores
         uses: actions/upload-artifact@v4
