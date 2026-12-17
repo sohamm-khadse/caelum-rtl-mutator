@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   run-mutator:
@@ -14,32 +15,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install Yosys
+      - name: Install OSS CAD Suite (yosys, sby, yices)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends yosys
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl tar xz-utils
+          RELEASE_TAG=$(curl -s https://api.github.com/repos/YosysHQ/oss-cad-suite-build/releases/latest | python3 -c "import sys, json; print(json.load(sys.stdin)['tag_name'])")
+          TAR_DATE=$(echo "$RELEASE_TAG" | tr -d '-')
+          curl -fsSL "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/${RELEASE_TAG}/oss-cad-suite-linux-x64-${TAR_DATE}.tgz" -o oss-cad-suite.tgz
+          tar -xzf oss-cad-suite.tgz -C "$HOME"
+          rm -f oss-cad-suite.tgz
+          echo "$HOME/oss-cad-suite/bin" >> "$GITHUB_PATH"
 
-      - name: Verify Yosys installation
-        run: yosys -V
+      - name: Verify tool versions
+        run: |
+          yosys -V
+          sby --version
+          yices --version
 
-      - name: Run rtl_mutator.py
+      - name: Generate RTL mutants
         run: python3 rtl_mutator.py
 
-      - name: Verify manifest.json output
-        run: |
-          test -f manifest.json
-          python3 -c "import json; d = json.load(open('manifest.json')); print(f'CI OK: {len(d)} compile-clean mutants generated.')"
+      - name: Score mutants with SymbiYosys
+        run: python3 score_mutants.py
 
-      - name: Upload generated mutants artifact
+      - name: Upload mutants, manifest, and formal scores
         uses: actions/upload-artifact@v4
         with:
           name: rtl-mutants-and-manifest
           path: |
-            manifest.json
             mutants/
+            manifest.json
+            scores*.json
+            *.csv
           if-no-files-found: warn
