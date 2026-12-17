@@ -1,7 +1,6 @@
 # caelum-rtl-mutator
 
 [![CI](https://github.com/sohamm-khadse/caelum-rtl-mutator/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamm-khadse/caelum-rtl-mutator/actions/workflows/ci.yml)
-
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/sohamm-khadse/caelum-rtl-mutator)](https://github.com/sohamm-khadse/caelum-rtl-mutator/releases)
 
